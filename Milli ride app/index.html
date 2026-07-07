@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milli Ride / ملي رايد - Afghanistan Regional Transport</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        #map { height: 100%; width: 100%; z-index: 1; }
+        .app-container { max-width: 450px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <div class="app-container bg-white shadow-2xl relative overflow-hidden flex flex-col">
+        
+        <div id="loginScreen" class="flex-1 flex flex-col justify-between p-6 bg-gray-50">
+            <div class="text-center mt-10">
+                <div class="inline-flex p-4 bg-green-800 rounded-full text-white mb-4 shadow">
+                    <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10M21 16v-4a2 2 0 00-2-2h-3.17a2 2 0 01-1.42-.59l-1.41-1.42A2 2 0 0012 7.59V11m0 5h7m-7 0H4"></path></svg>
+                </div>
+                <h1 class="text-3xl font-extrabold text-green-900 tracking-wide">Milli Ride / ملي رايد</h1>
+                <p class="text-sm text-gray-500 mt-1">Reliable, Cash-Only Taxi Service</p>
+            </div>
+
+            <div class="mt-8 bg-gray-200 p-1 rounded-lg flex">
+                <button id="tabPhone" onclick="switchTab('phone')" class="flex-1 py-2 text-sm font-medium rounded-md bg-white text-gray-900 shadow-sm transition">Phone Number</button>
+                <button id="tabEmail" onclick="switchTab('email')" class="flex-1 py-2 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900 transition">Email Fallback</button>
+            </div>
+
+            <div class="flex-1 flex flex-col justify-center mt-4">
+                
+                <div id="formPhone" class="space-y-4">
+                    <label class="block text-sm font-semibold text-gray-700">Mobile Phone Number</label>
+                    <div class="flex rounded-md shadow-sm">
+                        <span class="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-600 font-bold text-base">+93</span>
+                        <input type="tel" id="inputPhone" placeholder="7X XXX XXXX" class="flex-1 block w-full rounded-none rounded-r-md border border-gray-300 px-3 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-700">
+                    </div>
+                    <p class="text-xs text-blue-800 font-medium">Optimized for Roshan, Afghan Wireless (AWCC), Etisalat, & MTN</p>
+                    
+                    <button onclick="handleLogin()" class="w-full bg-green-800 hover:bg-green-900 text-white font-bold py-3 px-4 rounded-md transition shadow mt-4">Request OTP Verification Code</button>
+                </div>
+
+                <div id="formEmail" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700">Email Address</label>
+                        <input type="email" placeholder="username@domain.com" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700">Password</label>
+                        <input type="password" placeholder="••••••••" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-700">
+                    </div>
+                    <button onclick="handleLogin()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 px-4 rounded-md transition shadow mt-2">Login with Password</button>
+                </div>
+
+            </div>
+
+            <div class="text-center text-xs text-gray-400 mt-4">
+                By signing in you agree to local transit terms.
+            </div>
+        </div>
+
+        <div id="bookingScreen" class="flex-1 flex flex-col hidden relative">
+            
+            <div class="bg-green-800 text-white px-4 py-3 flex items-center shadow-md z-10">
+                <button onclick="logout()" class="text-white hover:text-gray-200 mr-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                <div class="flex-1">
+                    <h2 class="font-bold text-lg leading-tight">Milli Ride Dash</h2>
+                    <span class="text-xs text-green-200 font-light">Kabul Province Network Area</span>
+                </div>
+                <span class="bg-green-700 text-xs px-2 py-1 rounded font-mono border border-green-600">Offline Caching Active</span>
+            </div>
+
+            <div class="flex-1 relative bg-gray-200">
+                <div id="map"></div>
+                
+                <div class="absolute inset-0 pointer-events-none flex items-center justify-center z-[1000]">
+                    <div class="w-3 h-3 bg-red-600 rounded-full border-2 border-white shadow-md"></div>
+                </div>
+            </div>
+
+            <div class="bg-white border-t border-gray-200 rounded-t-2xl shadow-xl p-5 z-10 relative">
+                
+                <div class="mb-4">
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider">Nearest Verified Anchor Landmark</label>
+                    <div class="flex items-center mt-1 text-gray-800">
+                        <svg class="w-5 h-5 text-red-600 mr-2 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path></svg>
+                        <span id="landmarkText" class="font-semibold text-sm">Detecting location coordinates...</span>
+                    </div>
+                </div>
+
+                <hr class="border-gray-200 my-3">
+
+                <div class="flex items-center justify-between py-2">
+                    <div>
+                        <h4 class="text-sm font-bold text-gray-900">Request Air Conditioning (AC)</h4>
+                        <p class="text-xs text-gray-500">Compensates driver for extreme summer wear-and-tear</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="toggleAC" onchange="recalculateFare()" class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-700"></div>
+                    </label>
+                </div>
+
+                <hr class="border-gray-200 my-3">
+
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-sm font-bold text-gray-800">Calculated Cash Fare (Fixed):</span>
+                    <div class="text-right">
+                        <span id="fareDisplay" class="text-3xl font-black text-green-800">55</span>
+                        <span class="text-sm font-bold text-green-800 ml-1">AFN</span>
+                    </div>
+                </div>
+
+                <button id="btnDispatch" onclick="triggerMockTrip()" class="w-full bg-green-800 hover:bg-green-900 text-white font-bold py-4 px-4 rounded-xl transition shadow flex items-center justify-center space-x-2 text-lg">
+                    <span>Dispatch Taxi (Pay Cash directly)</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="cashModal" class="absolute inset-0 bg-black/70 backdrop-blur-sm z-[2000] flex flex-col justify-end hidden">
+            <div class="bg-white rounded-t-3xl p-6 text-center shadow-2xl animate-slide-up transform translate-y-0 transition-transform">
+                
+                <div class="mx-auto w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center text-amber-600 mb-4">
+                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                </div>
+
+                <h3 class="text-2xl font-black text-gray-900">Trip Destination Reached</h3>
+                <p class="text-sm text-gray-600 mt-2 px-4">Digital payment methods are unsupported. Please hand exact banknote currency directly to your driver.</p>
+
+                <div class="my-6 bg-gray-50 border border-gray-200 rounded-2xl py-5 px-4 inline-block min-w-[200px]">
+                    <span class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Total Due to Driver</span>
+                    <span id="modalFareDisplay" class="text-4xl font-black text-gray-900 tracking-tight">55</span>
+                    <span class="text-lg font-bold text-gray-900 ml-1">AFN</span>
+                </div>
+
+                <button onclick="closeCashSettlement()" class="w-full bg-green-800 hover:bg-green-900 text-white font-bold py-4 px-4 rounded-xl shadow transition text-lg mb-2">
+                    Cash Paid - Release App & Reset
+                </button>
+                <p class="text-xs text-gray-400">Tapping unlocks dashboard framework telemetry</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let map;
+        let mapCenter = [34.5334, 69.1952]; // Central Coordinates for Kabul, Afghanistan
+        let mockDistanceKm = 1.2; // Baseline Euclidean simulation index
+        
+        // Mock Localized Landmarks Registry Database array
+        const verifiedLandmarks = [
+            { name: "Massoud Circle (چهارراهی مسعود)", lat: 34.5334, lng: 69.1952 },
+            { name: "Abdul Haq Square (چهارراهی عبدالحق)", lat: 34.5298, lng: 69.2021 },
+            { name: "Kabul Grand Bazaar (مندوی کابل)", lat: 34.5165, lng: 69.1820 },
+            { name: "Blue Mosque Sharif Area (مسجد کبود)", lat: 34.5310, lng: 69.1750 }
+        ];
+
+        // 1. Dual Authentication Tab Router Layout Logic
+        function switchTab(type) {
+            const tabPhone = document.getElementById('tabPhone');
+            const tabEmail = document.getElementById('tabEmail');
+            const formPhone = document.getElementById('formPhone');
+            const formEmail = document.getElementById('formEmail');
+
+            if (type === 'phone') {
+                tabPhone.className = "flex-1 py-2 text-sm font-medium rounded-md bg-white text-gray-900 shadow-sm transition";
+                tabEmail.className = "flex-1 py-2 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900 transition";
+                formPhone.classList.remove('hidden');
+                formEmail.classList.add('hidden');
+            } else {
+                tabEmail.className = "flex-1 py-2 text-sm font-medium rounded-md bg-white text-gray-900 shadow-sm transition";
+                tabPhone.className = "flex-1 py-2 text-sm font-medium rounded-md text-gray-500 hover:text-gray-900 transition";
+                formEmail.classList.remove('hidden');
+                formPhone.classList.add('hidden');
+            }
+        }
+
+        // 2. Authentication Submit State Management Switcher
+        function handleLogin() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('bookingScreen').classList.remove('hidden');
+            
+            // Lazy initialization hook for Leaflet mapping element container bounds
+            setTimeout(() => {
+                initializeMapEngine();
+            }, 150);
+        }
+
+        function logout() {
+            document.getElementById('bookingScreen').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+        }
+
+        // 3. Leaflet Engine Pipeline Setup
+        function initializeMapEngine() {
+            if (map) return; // Prevent duplicate instantiation loops
+
+            // Set up local mapping workspace referencing OpenStreetMap fallback server nodes
+            map = L.map('map', {
+                zoomControl: false,
+                attributionControl: false
+            }).setView(mapCenter, 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18
+            }).addTo(map);
+
+            // Hook events into map movement to scan for the closest landmark
+            map.on('move', function () {
+                let center = map.getCenter();
+                evaluateClosestAnchorLandmark(center.lat, center.lng);
+            });
+
+            // Initial computation
+            evaluateClosestAnchorLandmark(mapCenter[0], mapCenter[1]);
+        }
+
+        // 4. Spatial Matrix Calculation Layer & Landmark Association
+        function evaluateClosestAnchorLandmark(lat, lng) {
+            let closest = verifiedLandmarks[0];
+            let minDistance = Infinity;
+
+            // Basic Euclidean distance scanner for offline proxy resolution
+            verifiedLandmarks.forEach(landmark => {
+                let d = Math.sqrt(Math.pow(landmark.lat - lat, 2) + Math.pow(landmark.lng - lng, 2));
+                if (d < minDistance) {
+                    minDistance = d;
+                    closest = landmark;
+                }
+            });
+
+            // Alter mapping distance variables proportionally to manipulate the dynamic pricing model
+            mockDistanceKm = (minDistance * 111) + 1.5; // Scaled rough Km estimation metric 
+            
+            document.getElementById('landmarkText').innerText = closest.name;
+            recalculateFare();
+        }
+
+        // 5. Localized Financial Cost Formula Core
+        function recalculateFare() {
+            const useAC = document.getElementById('toggleAC').checked;
+            
+            // Baseline Matrix Weights matching PostgreSQL defaults
+            const baseFareAFN = 50;
+            const costPerKmAFN = 25;
+            const roadQualityMultiplier = 1.10; // Kabul road network coefficient factor
+            
+            let calculatedAmount = baseFareAFN + (mockDistanceKm * costPerKmAFN);
+            calculatedAmount *= roadQualityMultiplier;
+            
+            if (useAC) {
+                calculatedAmount += 40; // Flat currency premium for structural fuel burden
+            }
+
+            // Afghan Cash Denomination Rounding Rule (Rounds strictly to nearest 5 AFN)
+            const finalRoundedFare = Math.round(calculatedAmount / 5) * 5;
+
+            document.getElementById('fareDisplay').innerText = finalRoundedFare;
+            document.getElementById('modalFareDisplay').innerText = finalRoundedFare;
+        }
+
+        // 6. Simulation Trigger Handling Checkout Hooks
+        function triggerMockTrip() {
+            const btn = document.getElementById('btnDispatch');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-pulse">Matching Regional Driver...</span>`;
+
+            // Simulate vehicle travel, arrival, and destination approach lifecycle inside a 2.5-second queue window
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Dispatch Taxi (Pay Cash directly)</span>`;
+                
+                // Invoke mandatory high-contrast cash collection dialog
+                document.getElementById('cashModal').classList.remove('hidden');
+            }, 2500);
+        }
+
+        function closeCashSettlement() {
+            document.getElementById('cashModal').classList.add('hidden');
+            // Reset state matrices gracefully
+            document.getElementById('toggleAC').checked = false;
+            map.setView(mapCenter, 14);
+            recalculateFare();
+        }
+    </script>
+</body>
+</html>
